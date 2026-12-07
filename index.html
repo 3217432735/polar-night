@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>极夜守火人</title>
+<meta name="description" content="极夜里守住一堆篝火。武器自动攻击，你只管走位。">
+<meta name="theme-color" content="#0f1625">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%A5%3C/text%3E%3C/svg%3E">
+<style>
+:root{--ink:#0f1625;--snow:#eef3fa;--mute:#9aabc8;--fire:#f2a65a;--hp:#e0564a;--berry:#c43d32;--berry-d:#9f2f26;
+  --sans:"PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+  --serif:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--snow);font-family:var(--sans);overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--fire);outline-offset:3px}
+[hidden]{display:none!important}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+#hud{position:fixed;left:0;right:0;top:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:10px;
+  padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));pointer-events:none;
+  text-shadow:0 1px 3px rgba(0,0,0,.6);z-index:10}
+.status{width:min(210px,100%)}
+.bar{height:12px;border-radius:6px;background:rgba(0,0,0,.45);overflow:hidden;box-shadow:0 0 0 1.5px rgba(238,243,250,.35)}
+.bar i{display:block;height:100%;width:100%;border-radius:6px;transition:width .15s}
+.hp .bar i{background:var(--hp)}
+.hp span,.xp span,.meter span{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.xp{margin-top:7px}
+.xp .bar{height:7px;box-shadow:0 0 0 1px rgba(238,243,250,.25)}
+.xp .bar i{background:#58a8e8}
+.xp b{color:#a9d7ff;font-size:12px}
+.meter{margin-top:6px}
+.meter .bar{height:7px;box-shadow:0 0 0 1px rgba(238,243,250,.22)}
+.meter span{text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.fire .bar i{background:linear-gradient(90deg,#c85329,var(--fire))}
+.cold .bar i{background:linear-gradient(90deg,#4b83b6,#9bdcff)}
+.meter b{color:var(--snow);font-weight:700}
+#timer{font-size:28px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.right{display:flex;justify-content:flex-end;align-items:flex-start;gap:6px}
+.kills{text-align:right;line-height:1}
+.kills span{display:block;font-size:11px;color:var(--mute);margin-bottom:5px}
+.kills b{font-size:20px;font-weight:800;color:var(--fire);font-variant-numeric:tabular-nums}
+.icon{pointer-events:auto;width:44px;height:44px;margin:-6px -4px 0 0;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
+#bossHud{position:fixed;top:max(52px,calc(env(safe-area-inset-top) + 46px));left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 36px));pointer-events:none;
+  text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.8);z-index:10}
+#bossHud span{font-size:11px;letter-spacing:.14em;color:#ffd5c9}
+#bossHud .bar{height:8px;margin-top:4px;box-shadow:0 0 0 1px rgba(255,210,196,.38)}
+#bossFill{background:linear-gradient(90deg,#9e302b,#f06b57)}
+
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(10,15,28,.74);overflow-y:auto}
+.eyebrow{margin:0 0 12px;font-size:13px;letter-spacing:.14em;color:var(--fire)}
+.ov h1{margin:0;font-family:var(--serif);font-weight:900;font-size:clamp(36px,11vw,52px);letter-spacing:.06em}
+.lead{margin:16px 0 28px;font-size:15px;line-height:1.8;color:#d5deee;max-width:22em}
+.btn{display:block;width:min(260px,100%);height:52px;border-radius:26px;font-size:17px;font-weight:700;letter-spacing:.08em;background:var(--berry);color:#fff;box-shadow:0 4px 0 var(--berry-d)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--berry-d)}
+.fine{margin:14px 0 0;min-height:1.6em;font-size:13px;line-height:1.6;color:var(--mute)}
+.big{font-size:76px;font-weight:800;line-height:1;color:var(--fire);font-variant-numeric:tabular-nums}
+#ovOver .fine{margin:12px 0 24px}
+#ovStart{justify-content:flex-start;padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+#ovStart h1{font-size:clamp(32px,8vw,48px)}
+#ovStart .lead{margin:8px 0 18px}
+.start-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;width:min(960px,100%);text-align:left}
+.meta-card{padding:14px;border-radius:18px;background:rgba(30,44,68,.92);box-shadow:inset 0 0 0 1px rgba(238,243,250,.14)}
+.meta-card header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.meta-card h2{margin:0;font-family:var(--serif);font-size:20px}
+.meta-card header span{font-size:12px;color:var(--fire);font-variant-numeric:tabular-nums}
+.choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice,.shop-buy{min-height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(238,243,250,.16);background:rgba(12,20,34,.45)}
+.choice{padding:11px;text-align:left}
+.choice.selected{background:rgba(91,124,73,.3);box-shadow:inset 0 0 0 2px #d8b36a}
+.choice:disabled,.shop-buy:disabled{opacity:.58;cursor:not-allowed}
+.choice strong,.choice small,.choice em{display:block}
+.choice strong{font-size:15px;line-height:1.35}
+.choice small{margin-top:4px;font-size:10px;line-height:1.45;color:var(--mute)}
+.choice em{margin-top:7px;font-size:11px;line-height:1.35;font-style:normal;color:#ffd37a}
+.shop-list{display:grid;gap:7px}
+.shop-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:52px}
+.shop-info strong,.shop-info small{display:block}
+.shop-info strong{font-size:13px;line-height:1.35}
+.shop-info small{margin-top:3px;font-size:10px;line-height:1.4;color:var(--mute)}
+.shop-buy{min-width:92px;padding:6px 9px;font-size:11px;line-height:1.25;color:#ffe0a8}
+.shop-buy small{display:block;font-size:9px;color:var(--mute)}
+.best-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(760px,100%);margin-top:12px}
+.best-grid div{padding:8px;border-radius:12px;background:rgba(12,20,34,.5);box-shadow:inset 0 0 0 1px rgba(238,243,250,.1)}
+.best-grid span,.best-grid b{display:block}
+.best-grid span{font-size:10px;color:var(--mute)}
+.best-grid b{font-size:16px;color:var(--snow);font-variant-numeric:tabular-nums}
+.start-actions{display:grid;gap:8px;width:min(280px,100%);margin-top:14px}
+.reward{font-size:15px;color:#ffd37a;font-weight:700}
+.end-actions{display:grid;gap:10px;width:min(280px,100%)}
+.end-actions .btn{margin:0}
+
+#loadout{position:fixed;top:max(158px,calc(env(safe-area-inset-top) + 152px));left:max(14px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:6px;
+  max-width:min(430px,calc(100vw - 28px));pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.7);z-index:9}
+#loadout .tag{padding:4px 8px;border-radius:10px;font-size:11px;line-height:1.35;background:rgba(15,22,37,.72);box-shadow:inset 0 0 0 1px rgba(238,243,250,.18)}
+#loadout .weapon{color:#cceaff}
+#loadout .passive{color:#ffd7a8}
+.upgrade{background:rgba(8,13,25,.86);justify-content:center;z-index:20}
+.upgrade h2{margin:0;font-family:var(--serif);font-size:clamp(25px,7vw,38px)}
+#upgradeCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(760px,100%);margin-top:26px}
+.upgrade-card{min-width:0;min-height:104px;padding:15px 10px;border-radius:16px;text-align:left;background:rgba(44,62,90,.92);
+  box-shadow:inset 0 0 0 1px rgba(238,243,250,.2),0 5px 0 rgba(5,9,17,.5)}
+.upgrade-card:active{transform:translateY(3px);box-shadow:inset 0 0 0 1px rgba(242,166,90,.65),0 2px 0 rgba(5,9,17,.5)}
+.upgrade-card small{display:block;margin-bottom:8px;color:var(--fire);font-size:11px;letter-spacing:.1em}
+.upgrade-card strong{display:block;font-size:16px;line-height:1.35}
+.upgrade-card em{display:block;margin-top:7px;color:var(--mute);font-size:11px;font-style:normal;line-height:1.5}
+
+#joy{position:fixed;z-index:8;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(238,243,250,.3);background:rgba(238,243,250,.06);pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(238,243,250,.5)}
+.pause{z-index:25;background:rgba(8,13,25,.9)}
+.pause h2{margin:0;font-family:var(--serif);font-size:clamp(28px,8vw,42px)}
+.pause-actions{display:grid;gap:12px;width:min(280px,100%);margin-top:28px}
+.btn.alt{height:48px;background:rgba(44,62,90,.9);box-shadow:0 4px 0 rgba(5,9,17,.75)}
+#ovPause .fine{margin-top:18px}
+
+@media (max-width:520px){
+  #hud{gap:6px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .status{width:min(150px,100%)}
+  #timer{font-size:23px}
+  .right{gap:1px}
+  .icon{margin-right:0}
+  .kills b{font-size:17px}
+  #loadout{top:max(158px,calc(env(safe-area-inset-top) + 152px));left:max(10px,env(safe-area-inset-left));gap:4px}
+  #loadout .tag{padding:3px 6px;font-size:10px}
+  .ov{padding:16px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .lead{margin:12px 0 22px;font-size:14px}
+  #upgradeCards{gap:7px;margin-top:18px}
+  .upgrade-card{min-height:96px;padding:12px 8px}
+  .start-panel{grid-template-columns:1fr;gap:8px}
+  .meta-card{padding:11px}
+  .choice-grid{grid-template-columns:1fr}
+  .best-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="游戏画面"></canvas>
+
+<header id="hud">
+  <div class="status">
+    <div class="hp"><div class="bar"><i id="hpFill"></i></div><span id="hpText">生命 100 / 100</span></div>
+    <div class="xp"><div class="bar"><i id="xpFill"></i></div><span><b id="level">Lv.1</b><span id="xpText">0 / 10</span></span></div>
+    <div class="fire meter"><div class="bar"><i id="fireFill"></i></div><span><span id="fireText">燃料 70</span><b id="woodText">木柴 ×0</b></span></div>
+    <div class="cold meter"><div class="bar"><i id="coldFill"></i></div><span id="coldText">寒冷 0</span></div>
+  </div>
+  <div id="timer">0:00</div>
+  <div class="right">
+    <div class="kills"><span>击杀</span><b id="kills">0</b></div>
+    <button id="btnSound" class="icon" type="button" aria-label="声音开关"></button>
+    <button id="btnPause" class="icon" type="button" aria-label="暂停游戏"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></button>
+  </div>
+</header>
+<div id="bossHud" hidden><span id="bossName">极夜巨人</span><div class="bar"><i id="bossFill"></i></div></div>
+<div id="loadout" aria-label="当前武器与被动"></div>
+
+<section id="ovStart" class="ov">
+  <p class="eyebrow">极夜 · 第一晚</p>
+  <h1>极夜守火人</h1>
+  <p class="lead">守着篝火，武器会自己攻击。<br>电脑用 WASD 或方向键，手机按住屏幕拖动。</p>
+  <div class="start-panel">
+    <section class="meta-card">
+      <header><h2>选择角色</h2><span id="startCoins">金币 0</span></header>
+      <div id="characterCards" class="choice-grid"></div>
+    </section>
+    <section class="meta-card">
+      <header><h2>永久升级</h2><span>购买后下一局生效</span></header>
+      <div id="shopList" class="shop-list"></div>
+    </section>
+  </div>
+  <div id="startBest" class="best-grid"></div>
+  <div class="start-actions">
+    <button id="btnStart" class="btn" type="button">开始守夜</button>
+  </div>
+  <p class="fine" id="startHint"></p>
+</section>
+
+<section id="ovOver" class="ov" hidden>
+  <p class="eyebrow" id="overTag">篝火旁倒下了</p>
+  <div class="big" id="overTime">0:00</div>
+  <p class="fine" id="overInfo"></p>
+  <p class="reward" id="overReward"></p>
+  <div class="end-actions">
+    <button id="btnAgain" class="btn" type="button">再守一晚</button>
+    <button id="btnCamp" class="btn alt" type="button">回营整备</button>
+  </div>
+</section>
+
+<section id="ovUpgrade" class="ov upgrade" hidden>
+  <p class="eyebrow">升级 · 选择一项</p>
+  <h2>今晚要变强一点</h2>
+  <div id="upgradeCards"></div>
+</section>
+
+<section id="ovPause" class="ov pause" hidden>
+  <p class="eyebrow">极夜暂停</p>
+  <h2>风雪停在篝火旁</h2>
+  <div class="pause-actions">
+    <button id="btnResume" class="btn" type="button">继续守夜</button>
+    <button id="btnRestart" class="btn alt" type="button">重新开始</button>
+    <button id="btnPauseSound" class="btn alt" type="button" aria-label="暂停菜单音效开关">音效：关闭</button>
+  </div>
+  <p class="fine">按 Esc 或 P 也可继续</p>
+</section>
+
+<div id="joy" hidden><div id="knob"></div></div>
+
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;background:#0f1625;color:#eef3fa">这个游戏需要开启 JavaScript。</p></noscript>
+
+<!-- 加载顺序不能乱：前半部分是纯逻辑（Node 里也能跑），后面是表现层 -->
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/meta.js"></script>
+<script src="js/pickups.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/boss.js"></script>
+<script src="js/fire.js"></script>
+<script src="js/waves.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/world.js"></script>
+<script src="js/render_fx.js"></script>
+<script src="js/render.js"></script>
+<script src="js/input.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
