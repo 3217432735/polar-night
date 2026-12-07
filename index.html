@@ -68,6 +68,10 @@ button:focus-visible{outline:2px solid var(--fire);outline-offset:3px}
 .choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .choice,.shop-buy{min-height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(238,243,250,.16);background:rgba(12,20,34,.45)}
 .choice{padding:11px;text-align:left}
+.choice .role-head{display:flex;align-items:center;gap:9px}
+.role-art{flex:0 0 54px;width:54px;height:58px;border-radius:10px;background:rgba(238,243,250,.05);
+  background-repeat:no-repeat;background-position:center bottom;background-size:contain}
+.role-copy{min-width:0}
 .choice.selected{background:rgba(91,124,73,.3);box-shadow:inset 0 0 0 2px #d8b36a}
 .choice:disabled,.shop-buy:disabled{opacity:.58;cursor:not-allowed}
 .choice strong,.choice small,.choice em{display:block}
@@ -218,6 +222,7 @@ button:focus-visible{outline:2px solid var(--fire);outline-offset:3px}
 <script src="js/waves.js"></script>
 <script src="js/weapons.js"></script>
 <script src="js/world.js"></script>
+<script src="js/sprites.js"></script>
 <script src="js/render_fx.js"></script>
 <script src="js/render.js"></script>
 <script src="js/input.js"></script>

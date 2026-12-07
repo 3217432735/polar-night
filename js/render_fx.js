@@ -61,6 +61,37 @@
     offsetX() { return shake > 0.05 ? (Math.random() - 0.5) * shake : 0; },
     offsetY() { return shake > 0.05 ? (Math.random() - 0.5) * shake : 0; },
 
+    drawWeaponFx(ctx, world) {
+      const p = world.player, weapons = world.weapons, defs = PN.DATA.weapons;
+      for (let i = 0; i < weapons.length; i++) {
+        const w = weapons[i], def = defs[w.id], lv = def.levels[w.level - 1];
+        if (def.behavior === 'iceRing') {
+          if (PN.Sprites) {
+            PN.Sprites.draw(ctx, 'frostring', p.x, p.y, lv.radius * 2.15, {
+              anchor: 'center', alpha: 0.24
+            });
+          }
+          const a0 = w.angle || 0;
+          for (let j = 0; j < lv.count; j++) {
+            const a = a0 + j * TAU / lv.count;
+            const x = p.x + Math.cos(a) * lv.radius, y = p.y + Math.sin(a) * lv.radius;
+            if (PN.Sprites && PN.Sprites.draw(ctx, 'iceshard', x, y, lv.spike * 4.2, {
+              anchor: 'center', rotation: a + Math.PI / 2
+            })) continue;
+            ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+            ctx.fillStyle = '#9fe4ff'; ctx.beginPath();
+            ctx.moveTo(7, 0); ctx.lineTo(-4, -lv.spike * 0.55); ctx.lineTo(-2, 0); ctx.lineTo(-4, lv.spike * 0.55);
+            ctx.closePath(); ctx.fill(); ctx.restore();
+          }
+        } else if (def.behavior === 'torch' && w.swing > 0) {
+          const a = w.swingAngle || 0, half = lv.arc / 2, alpha = Math.min(1, w.swing / lv.swing) * 0.3;
+          ctx.fillStyle = 'rgba(247,147,62,' + alpha.toFixed(3) + ')';
+          ctx.beginPath(); ctx.moveTo(w.swingX || p.x, w.swingY || p.y);
+          ctx.arc(w.swingX || p.x, w.swingY || p.y, lv.radius, a - half, a + half); ctx.closePath(); ctx.fill();
+        }
+      }
+    },
+
     drawWorld(ctx) {
       if (!parts.length) return;
       ctx.save();

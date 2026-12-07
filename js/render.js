@@ -3,7 +3,21 @@
   'use strict';
   const C = PN.C, TAU = Math.PI * 2, TILE = 160;
   const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const SPRITE_SIZES = {
+    keeper: [44], hunter: [44], yeti: [48], wolf: [42], thief: [41], beetle: [63],
+    elite: [89], thrower: [44], boss: [152], dog: [32], fire_lit: [104], fire_out: [104],
+    logs: [25], gem: [20], chest: [41], snowball: [22, 26, 31], iceshard: [34, 38, 42],
+    frostring: [129, 142, 155, 172, 194], ember: [18, 22, 26]
+  };
   let cv, ctx, K = 1, vw = 1138, vh = C.VIEW_H, clock = 0;
+
+  function drawSprite(name, x, y, side, opts) {
+    return !!(PN.Sprites && PN.Sprites.draw(ctx, name, x, y, side, opts));
+  }
+
+  function prewarmSprite(name, rec) {
+    if (rec && SPRITE_SIZES[name]) PN.Sprites.prewarm(name, SPRITE_SIZES[name]);
+  }
 
   function tileRand(tx, ty) {
     let s = (((tx + 1) * 73856093) ^ ((ty + 1) * 19349663)) >>> 0 || 1;
@@ -11,6 +25,7 @@
   }
 
   function tree(x, y, k) {
+    if (drawSprite('tree', x, y, 96 * k)) return;
     ctx.fillStyle = '#161d2e'; ctx.fillRect(x - 3 * k, y - 4 * k, 6 * k, 12 * k);
     ctx.fillStyle = '#1b2942';
     ctx.beginPath(); ctx.moveTo(x - 20 * k, y); ctx.lineTo(x, y - 34 * k); ctx.lineTo(x + 20 * k, y); ctx.closePath(); ctx.fill();
@@ -52,6 +67,7 @@
       ctx.strokeStyle = 'rgba(242,166,90,' + (0.05 + ratio * 0.12).toFixed(3) + ')';
       ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, f.radius, 0, TAU); ctx.stroke();
     }
+    if (drawSprite(f.lit ? 'fire_lit' : 'fire_out', f.x, f.y, 104)) return;
     ctx.strokeStyle = '#5a3a26'; ctx.lineWidth = 7; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(f.x - 17, f.y + 9); ctx.lineTo(f.x + 17, f.y - 3); ctx.moveTo(f.x - 17, f.y - 3); ctx.lineTo(f.x + 17, f.y + 9); ctx.stroke();
     if (!f.lit) {
@@ -73,8 +89,14 @@
       if (e.x < cx - 40 || e.x > cx + vw + 40 || e.y < cy - 40 || e.y > cy + vh + 40) continue;
       const d = defs[e.type];
       ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.8, e.r * 0.9, e.r * 0.35, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = e.flash > 0 ? '#ffffff' : d.color;
-      if (e.type === 'titan') {
+      const art = e.type === 'eliteBeetle' ? 'elite' : e.type === 'titan' ? 'boss' : e.type;
+      const sizeK = e.type === 'wolf' ? 4.2 : e.type === 'titan' ? 4 : 3.7;
+      const flip = (e.isBoss && e.chargeState === 'charging' ? e.chargeX : p.x - e.x) < 0;
+      const hasArt = drawSprite(art, e.x, e.y, e.r * sizeK, { flip, flash: e.flash > 0 });
+      if (hasArt) {
+        /* 素材本身就是完整敌人，几何绘制仅在加载失败/未完成时兜底。 */
+      } else if (e.type === 'titan') {
+        ctx.fillStyle = e.flash > 0 ? '#ffffff' : d.color;
         ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, TAU); ctx.fill();
         ctx.fillStyle = '#334e72';
         ctx.beginPath(); ctx.moveTo(e.x - e.r, e.y - e.r * .55); ctx.lineTo(e.x - e.r * 1.45, e.y - e.r * 1.35);
@@ -82,21 +104,25 @@
         ctx.beginPath(); ctx.moveTo(e.x + e.r, e.y - e.r * .55); ctx.lineTo(e.x + e.r * 1.45, e.y - e.r * 1.35);
         ctx.lineTo(e.x + e.r * .35, e.y - e.r); ctx.closePath(); ctx.fill();
       } else if (e.type === 'wolf') {
+        ctx.fillStyle = e.flash > 0 ? '#ffffff' : d.color;
         ctx.beginPath(); ctx.ellipse(e.x, e.y, e.r * 1.25, e.r * .82, 0, 0, TAU); ctx.fill();
         ctx.beginPath(); ctx.moveTo(e.x - e.r * .65, e.y - e.r * .5); ctx.lineTo(e.x - e.r * .45, e.y - e.r * 1.25);
         ctx.lineTo(e.x - e.r * .1, e.y - e.r * .7); ctx.closePath(); ctx.fill();
         ctx.beginPath(); ctx.moveTo(e.x + e.r * .65, e.y - e.r * .5); ctx.lineTo(e.x + e.r * .45, e.y - e.r * 1.25);
         ctx.lineTo(e.x + e.r * .1, e.y - e.r * .7); ctx.closePath(); ctx.fill();
       } else if (e.type === 'beetle' || e.type === 'eliteBeetle') {
+        ctx.fillStyle = e.flash > 0 ? '#ffffff' : d.color;
         ctx.beginPath(); ctx.ellipse(e.x, e.y, e.r, e.r * .82, 0, 0, TAU); ctx.fill();
         ctx.strokeStyle = e.type === 'eliteBeetle' ? '#ffd37a' : '#a5d9ef';
         ctx.lineWidth = e.type === 'eliteBeetle' ? 3 : 2;
         ctx.beginPath(); ctx.moveTo(e.x, e.y - e.r * .72); ctx.lineTo(e.x, e.y + e.r * .72); ctx.stroke();
       } else if (e.type === 'thrower') {
+        ctx.fillStyle = e.flash > 0 ? '#ffffff' : d.color;
         ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, TAU); ctx.fill();
         ctx.fillStyle = '#344961'; ctx.beginPath(); ctx.moveTo(e.x, e.y - e.r * .95);
         ctx.lineTo(e.x + e.r * .9, e.y + e.r * .65); ctx.lineTo(e.x - e.r * .9, e.y + e.r * .65); ctx.closePath(); ctx.fill();
       } else {
+        ctx.fillStyle = e.flash > 0 ? '#ffffff' : d.color;
         ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, TAU); ctx.fill();
       }
       if (e.elite) {
@@ -127,6 +153,7 @@
     for (let i = 0; i < gems.length; i++) {
       const g = gems[i], bob = reduce ? 0 : Math.sin(clock * 5 + g.x * 0.03) * 2;
       ctx.fillStyle = 'rgba(78,187,255,.16)'; ctx.beginPath(); ctx.arc(g.x, g.y, g.r * 2.5, 0, TAU); ctx.fill();
+      if (drawSprite('gem', g.x, g.y + bob, g.r * 4)) continue;
       ctx.fillStyle = '#79d4ff'; ctx.beginPath();
       ctx.moveTo(g.x, g.y - g.r - bob); ctx.lineTo(g.x + g.r, g.y - bob);
       ctx.lineTo(g.x, g.y + g.r - bob); ctx.lineTo(g.x - g.r, g.y - bob); ctx.closePath(); ctx.fill();
@@ -138,6 +165,7 @@
     const drops = world.woodDrops;
     for (let i = 0; i < drops.length; i++) {
       const d = drops[i], bob = reduce ? 0 : Math.sin(clock * 5 + d.y * 0.02) * 1.5;
+      if (drawSprite('logs', d.x, d.y + bob, d.r * 3.6)) continue;
       ctx.save(); ctx.translate(d.x, d.y + bob); ctx.rotate(-0.35);
       ctx.strokeStyle = '#8d5a34'; ctx.lineWidth = d.r * 0.7; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(-d.r, 0); ctx.lineTo(d.r, 0); ctx.stroke();
@@ -152,6 +180,7 @@
     for (let i = 0; i < chests.length; i++) {
       const c = chests[i], bob = reduce ? 0 : Math.sin(clock * 4 + c.y * .02) * 2;
       ctx.fillStyle = 'rgba(255,192,86,.15)'; ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 2.5, 0, TAU); ctx.fill();
+      if (drawSprite('chest', c.x, c.y + bob, c.r * 3.7)) continue;
       ctx.fillStyle = '#9b5d2c'; ctx.fillRect(c.x - c.r, c.y - c.r * .65 + bob, c.r * 2, c.r * 1.25);
       ctx.fillStyle = '#ffd37a'; ctx.fillRect(c.x - c.r, c.y - c.r * .15 + bob, c.r * 2, 3);
       ctx.fillStyle = '#ffe7a1'; ctx.fillRect(c.x - 2, c.y - c.r * .35 + bob, 4, 9);
@@ -166,6 +195,7 @@
       for (let j = 0; j < w.dogs.length; j++) {
         const d = w.dogs[j];
         ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(d.x, d.y + 6, 9, 3, 0, 0, TAU); ctx.fill();
+        if (drawSprite('dog', d.x, d.y + 6, 32, { flip: d.x < world.player.x })) continue;
         ctx.fillStyle = '#d7e5f3'; ctx.beginPath(); ctx.ellipse(d.x, d.y, 10, 6.5, 0, 0, TAU); ctx.fill();
         ctx.fillStyle = '#8fa9c5'; ctx.beginPath(); ctx.arc(d.x + 7, d.y - 3, 5, 0, TAU); ctx.fill();
         ctx.fillStyle = '#e0564a'; ctx.beginPath(); ctx.arc(d.x + 9, d.y - 4, 1.2, 0, TAU); ctx.fill();
@@ -214,32 +244,14 @@
     }
   }
 
-  function drawWeaponFx(world) {
-    const p = world.player, weapons = world.weapons, defs = PN.DATA.weapons;
-    for (let i = 0; i < weapons.length; i++) {
-      const w = weapons[i], def = defs[w.id], lv = def.levels[w.level - 1];
-      if (def.behavior === 'iceRing') {
-        const a0 = w.angle || 0;
-        for (let j = 0; j < lv.count; j++) {
-          const a = a0 + j * TAU / lv.count, x = p.x + Math.cos(a) * lv.radius, y = p.y + Math.sin(a) * lv.radius;
-          ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-          ctx.fillStyle = '#9fe4ff'; ctx.beginPath();
-          ctx.moveTo(7, 0); ctx.lineTo(-4, -lv.spike * 0.55); ctx.lineTo(-2, 0); ctx.lineTo(-4, lv.spike * 0.55);
-          ctx.closePath(); ctx.fill(); ctx.restore();
-        }
-      } else if (def.behavior === 'torch' && w.swing > 0) {
-        const a = w.swingAngle || 0, half = lv.arc / 2, alpha = Math.min(1, w.swing / lv.swing) * 0.3;
-        ctx.fillStyle = 'rgba(247,147,62,' + alpha.toFixed(3) + ')';
-        ctx.beginPath(); ctx.moveTo(w.swingX || p.x, w.swingY || p.y);
-        ctx.arc(w.swingX || p.x, w.swingY || p.y, lv.radius, a - half, a + half); ctx.closePath(); ctx.fill();
-      }
-    }
-  }
-
   function drawPlayer(p, character) {
     const role = PN.DATA.meta.characters[character] || PN.DATA.meta.characters.keeper;
     ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + p.r * 0.8, p.r * 0.9, p.r * 0.35, 0, 0, TAU); ctx.fill();
     if (p.inv > 0 && Math.floor(clock * 20) % 2) ctx.globalAlpha = 0.45;
+    if (drawSprite(character === 'hunter' ? 'hunter' : 'keeper', p.x, p.y, p.r * 3.7, { flip: p.fx < 0 })) {
+      ctx.globalAlpha = 1;
+      return;
+    }
     ctx.fillStyle = role.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
     ctx.fillStyle = '#f6d9b8'; ctx.beginPath(); ctx.arc(p.x + p.fx * p.r * 0.35, p.y + p.fy * p.r * 0.35, p.r * 0.58, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#fff6e4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.stroke();
@@ -247,7 +259,14 @@
   }
 
   PN.Render = {
-    init(canvas) { cv = canvas; ctx = cv.getContext('2d'); return this.resize(); },
+    init(canvas) {
+      cv = canvas; ctx = cv.getContext('2d');
+      if (PN.Sprites) {
+        PN.Sprites.onChange(prewarmSprite);
+        for (const name in SPRITE_SIZES) prewarmSprite(name, PN.Sprites.get(name));
+      }
+      return this.resize();
+    },
 
     /* 返回可视区域的逻辑尺寸，交给 World 用来决定敌人在多远处生成 */
     resize() {
@@ -286,8 +305,12 @@
         const s = shots[i], ember = s.kind === 'ember';
         ctx.strokeStyle = ember ? 'rgba(255,150,67,.65)' : 'rgba(244,249,255,.4)';
         ctx.beginPath(); ctx.moveTo(s.x - s.vx * 0.03, s.y - s.vy * 0.03); ctx.lineTo(s.x, s.y); ctx.stroke();
-        ctx.fillStyle = ember ? '#ffb04f' : '#f4f9ff';
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill();
+        const art = ember ? 'ember' : s.weapon === 'snowball' ? 'snowball' : '';
+        const rotation = Math.atan2(s.vy, s.vx);
+        if (!art || !drawSprite(art, s.x, s.y, s.r * 4.4, { anchor: 'center', rotation })) {
+          ctx.fillStyle = ember ? '#ffb04f' : '#f4f9ff';
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill();
+        }
       }
       const enemyShots = world.enemyShots;
       for (let i = 0; i < enemyShots.length; i++) {
@@ -299,7 +322,7 @@
       }
 
       drawEnemies(world, cx, cy);
-      drawWeaponFx(world);
+      PN.RenderFX.drawWeaponFx(ctx, world);
       drawDogs(world);
       drawPlayer(p, world.character);
       PN.RenderFX.drawWorld(ctx);

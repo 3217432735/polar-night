@@ -17,6 +17,14 @@
     if (!show) $('bossHud').hidden = true;
   }
 
+  function paintRoleArt() {
+    const nodes = document.querySelectorAll('[data-role-art]');
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i], rec = PN.Sprites && PN.Sprites.get(node.getAttribute('data-role-art'));
+      if (rec && rec.image) node.style.backgroundImage = 'url("' + rec.image.src + '")';
+    }
+  }
+
   PN.UI = {
     fmt,
 
@@ -30,6 +38,7 @@
       $('btnPauseSound').onclick = h.sound;
       $('btnPause').onclick = h.pause;
       $('btnResume').onclick = h.resume;
+      if (PN.Sprites) PN.Sprites.onChange(paintRoleArt);
     },
 
     hud(world) {
@@ -125,8 +134,9 @@
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'choice' + (selected ? ' selected' : '');
         b.disabled = !unlocked && missing > 0;
-        b.innerHTML = '<strong>' + def.name + '</strong><small>生命 ' + def.hp + ' · 移速 ' +
-          def.speed + ' · 拾取 ' + def.pickup + '</small><small>' + def.description + '</small><em>' +
+        b.innerHTML = '<span class="role-head"><span class="role-art" data-role-art="' + id +
+          '"></span><span class="role-copy"><strong>' + def.name + '</strong><small>生命 ' + def.hp + ' · 移速 ' +
+          def.speed + ' · 拾取 ' + def.pickup + '</small><small>' + def.description + '</small></span></span><em>' +
           (selected ? '当前角色' : unlocked ? '选择此角色' : missing > 0 ?
             '解锁需 ' + price + ' 金币 · 还差 ' + missing : '解锁 · ' + price + ' 金币') + '</em>';
         b.onclick = () => {
@@ -156,6 +166,7 @@
       }
       const selected = M.characters[save.selectedCharacter];
       $('startHint').textContent = '当前角色：' + selected.name + ' · 金币会在死亡或通关时结算';
+      paintRoleArt();
       gameplayChrome(false);
       $('ovOver').hidden = true; $('ovPause').hidden = true; $('ovStart').hidden = false;
     },
