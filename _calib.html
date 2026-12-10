@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>贴图朝向校准</title>
+<style>html,body{margin:0;background:#2b3a56}canvas{display:block}</style></head>
+<body>
+<canvas id="c"></canvas>
+<!-- 开发用校准页：让每张贴图沿“向右”移动，箭头是移动方向。贴图正面应当朝箭头方向。 -->
+<script src="js/sprites.js"></script>
+<script src="js/anim.js"></script>
+<script>
+  const names = ['keeper','hunter','yeti','thief','thrower','boss','dog','wolf','beetle','elite'];
+  const CELL = 330, COLS = 5, cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = CELL * COLS * dpr; cv.height = CELL * 2 * dpr;
+  cv.style.width = CELL * COLS + 'px'; cv.style.height = CELL * 2 + 'px';
+  ctx.scale(dpr, dpr);
+  const ents = names.map((n, i) => ({ x: (i % COLS) * CELL + CELL / 2, y: Math.floor(i / COLS) * CELL + CELL / 2, r: 62, n }));
+  let last = 0;
+  function frame(t) {
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
+    PN.Anim.tick(dt);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#2b3a56'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+    for (const e of ents) {
+      e.x += 60 * dt; if (e.x > (ents.indexOf(e) % COLS) * CELL + CELL * 0.85) e.x = (ents.indexOf(e) % COLS) * CELL + CELL * 0.15;
+      ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.strokeRect((ents.indexOf(e) % COLS) * CELL, Math.floor(ents.indexOf(e) / COLS) * CELL, CELL, CELL);
+      ctx.strokeStyle = '#ffd66b'; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(e.x - 34, e.y); ctx.lineTo(e.x + 34, e.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(e.x + 34, e.y); ctx.lineTo(e.x + 26, e.y - 5); ctx.lineTo(e.x + 26, e.y + 5); ctx.closePath(); ctx.fillStyle = '#ffd66b'; ctx.fill();
+      PN.Anim.draw(ctx, e.n, e, e.r * 2.6, {});
+      ctx.fillStyle = '#cfe0f0'; ctx.fillText(e.n, (ents.indexOf(e) % COLS) * CELL + 44, Math.floor(ents.indexOf(e) / COLS) * CELL + 16);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>

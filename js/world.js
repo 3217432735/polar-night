@@ -38,7 +38,9 @@
       this.grid = new PN.Grid();
       this.maxR = 0;
       for (const k in D.enemies) this.maxR = Math.max(this.maxR, D.enemies[k].radius);
-      this.addWeapon('snowball');
+      const charDef = D.meta.characters[this.character] || D.meta.characters.keeper;
+      this.excludeWeapons = charDef.excludeWeapons || [];
+      this.addWeapon(charDef.startWeapon || 'snowball');
     }
 
     setView(w, h) { this.viewW = w; this.viewH = h; }
@@ -123,6 +125,7 @@
       const ownedWeapons = new Map(this.weapons.map(w => [w.id, w]));
       const ownedPassives = new Map(this.passives.map(v => [v.id, v]));
       for (const id in D.weapons) {
+        if (this.excludeWeapons && this.excludeWeapons.indexOf(id) >= 0) continue;   // 角色专属排除（猎手拿不到雪球）
         const def = D.weapons[id], old = ownedWeapons.get(id);
         if (old && old.level < G.maxLevel) {
           pool.push({ key: 'weapon:' + id, kind: 'weapon', id, level: old.level + 1, isNew: false, name: def.name });

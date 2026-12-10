@@ -20,11 +20,13 @@
       characters: {
         keeper: {
           name: '守夜人', price: 0, description: '生命均衡，适合守住篝火。',
-          hp: 100, speed: 150, pickup: 40, damageScale: 1, coldResist: 0, color: '#b8352c'
+          hp: 100, speed: 150, pickup: 40, damageScale: 1, coldResist: 0, color: '#b8352c',
+          startWeapon: 'snowball'
         },
         hunter: {
-          name: '雪原猎手', price: 200, description: '身轻而伤害更高，但生命较低。',
-          hp: 82, speed: 168, pickup: 50, damageScale: 1.12, coldResist: 0, color: '#3f9ea5'
+          name: '雪原猎手', price: 200, description: '身轻而伤害更高，但生命较低。开局带猎弓。',
+          hp: 82, speed: 168, pickup: 50, damageScale: 1.12, coldResist: 0, color: '#3f9ea5',
+          startWeapon: 'bow', excludeWeapons: ['snowball']
         }
       }
     },
@@ -119,6 +121,17 @@
           { dmg: 14, cd: 0.48, speed: 255, count: 2, range: 420, follow: 84, bite: 12, delay: 0.08 },
           { dmg: 17, cd: 0.42, speed: 270, count: 2, range: 450, follow: 88, bite: 14, delay: 0.08 }
         ]
+      },
+      /* 雪原猎手的初始武器：单发快箭，穿透强、弹速快，靠预判而不是弹幕覆盖 */
+      bow: {
+        name: '猎弓', behavior: 'projectile', kind: 'arrow',
+        levels: [
+          { dmg: 13, cd: 1.0, speed: 780, pierce: 1, count: 1, spread: 0.07, range: 560, radius: 4, kind: 'arrow' },
+          { dmg: 16, cd: 0.95, speed: 800, pierce: 1, count: 1, spread: 0.07, range: 580, radius: 4, kind: 'arrow' },
+          { dmg: 19, cd: 0.88, speed: 820, pierce: 2, count: 1, spread: 0.07, range: 600, radius: 4, kind: 'arrow' },
+          { dmg: 23, cd: 0.8, speed: 850, pierce: 2, count: 2, spread: 0.07, range: 620, radius: 5, kind: 'arrow' },
+          { dmg: 27, cd: 0.72, speed: 880, pierce: 3, count: 2, spread: 0.07, range: 650, radius: 5, kind: 'arrow' }
+        ]
       }
     },
 
@@ -156,11 +169,15 @@
         color: '#536c92', eye: '#ffd37a', hpMul: 8, dropsChest: true, elite: true
       },
       titan: {
-        name: '极夜巨人', hp: 3000, speed: 45, dmg: 25, xp: 0, radius: 38, ai: 'boss',
+        name: '极夜巨人', hp: 15000, speed: 50, dmg: 30, xp: 0, radius: 38, ai: 'boss',
         color: '#273b5b', eye: '#ff6f61', isBoss: true,
         abilities: {
-          chargeEvery: 6, chargeWarn: 1.2, chargeDuration: 0.65, chargeSpeedMul: 5.2,
-          summonEvery: 10, summonCount: 8, summonType: 'wolf', summonRadius: 120
+          chargeEvery: 5, chargeWarn: 1.1, chargeDuration: 0.7, chargeSpeedMul: 6,
+          summonEvery: 8, summonCount: 8, summonType: 'wolf', summonRadius: 120,
+          /* 冰霜环爆：原地预警后向四周放出一整圈冰弹，逼玩家走位而不是绕圈风筝 */
+          novaEvery: 7, novaWarn: 0.85, novaCount: 12, novaSpeed: 200, novaDmg: 12, novaLife: 2.4, novaRadius: 7,
+          /* 半血进入二阶段：技能间隔变短、移动更快 */
+          phase2At: 0.5, phase2Mul: 0.68, phase2Speed: 1.25
         }
       }
     },

@@ -100,15 +100,22 @@
     if (!rec || !ctx) return false;
     opts = opts || {};
     const layer = getLayer(rec, side || rec.width, !!opts.flash);
-    const dx = Math.round(-layer.width / 2);
-    const dy = opts.anchor === 'center' ? Math.round(-layer.height / 2) : -layer.height;
-    ctx.save();
-    ctx.translate(x, y);
-    if (opts.rotation) ctx.rotate(opts.rotation);
-    if (opts.flip) ctx.scale(-1, 1);
-    if (opts.alpha != null) ctx.globalAlpha *= Math.max(0, Math.min(1, opts.alpha));
-    ctx.drawImage(layer.canvas, dx, dy);
-    ctx.restore();
+    const dx = -layer.width / 2;
+    const dy = opts.anchor === 'center' ? -layer.height / 2 : -layer.height;
+    /* 以锚点为中心缩放；不再对位置取整，否则旋转/呼吸时会一像素一像素地抖 */
+    const sx = (opts.flip ? -1 : 1) * (opts.sx == null ? 1 : opts.sx), sy = opts.sy == null ? 1 : opts.sy;
+    const prev = ctx.globalAlpha;
+    if (opts.alpha != null) ctx.globalAlpha = prev * Math.max(0, Math.min(1, opts.alpha));
+    if (!opts.rotation && sx === 1 && sy === 1) ctx.drawImage(layer.canvas, x + dx, y + dy);
+    else {
+      ctx.save();
+      ctx.translate(x, y);
+      if (opts.rotation) ctx.rotate(opts.rotation);
+      ctx.scale(sx, sy);
+      ctx.drawImage(layer.canvas, dx, dy);
+      ctx.restore();
+    }
+    ctx.globalAlpha = prev;
     return true;
   }
 

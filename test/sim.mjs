@@ -344,6 +344,8 @@ const { runM5Tests } = await import('./m5.mjs');
 runM5Tests({ ok, World, DATA, C, DT, PN });
 const { runM6Tests } = await import('./m6.mjs');
 runM6Tests({ ok, World, DATA, C, DT, PN });
+const { runM7Tests } = await import('./m7.mjs');
+runM7Tests({ ok, World, DATA, C, DT, PN });
 
 console.log(fails ? `\n${fails} 项失败` : '\n全部通过');
 process.exit(fails ? 1 : 0);

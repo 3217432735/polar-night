@@ -39,6 +39,18 @@
         flash = Math.max(flash, e.heavy ? 1.25 : (e.cold ? 0.32 : 0.9));
         if (!reduce && !e.cold) shake = Math.max(shake, e.heavy ? 18 : 7);
       }
+      /* Boss 环爆：一圈冰屑 + 震屏；二阶段切形态时给一次明显的提示 */
+      if (e.type === 'bossNova') {
+        if (!reduce) shake = Math.max(shake, 11);
+        for (let i = 0; i < 16 && parts.length < MAX_PARTS; i++) {
+          const a = Math.random() * TAU, sp = 90 + Math.random() * 190;
+          parts.push({ x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.42, max: 0.42, size: 2 + Math.random() * 2.6, color: i % 3 ? '#bfeaff' : '#ffffff' });
+        }
+      }
+      if (e.type === 'bossPhase') {
+        if (!reduce) shake = Math.max(shake, 15);
+        addText(e.x, e.y - 34, '第二阶段', '#ffd0b0');
+      }
     },
 
     update(dt) {

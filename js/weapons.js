@@ -14,7 +14,7 @@
         const a = base + (i - (lv.count - 1) / 2) * lv.spread;
         world.addShot({
           x: p.x, y: p.y, vx: Math.cos(a) * lv.speed, vy: Math.sin(a) * lv.speed,
-          r: lv.radius, dmg: lv.dmg, pierce: lv.pierce, life: lv.range / lv.speed, weapon: w.id
+          r: lv.radius, dmg: lv.dmg, pierce: lv.pierce, life: lv.range / lv.speed, kind: lv.kind, weapon: w.id
         });
       }
       w.timer = lv.cd * world.cooldownScale;
